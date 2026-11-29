@@ -1,0 +1,9 @@
+(()=>{'use strict';let ctx,enabled=true,timer,step=0;try{enabled=localStorage.getItem('puzzle-audio')!=='off';}catch{}
+const melody=[60,64,67,71,69,67,64,62,60,64,69,72,71,67,64,62];
+function tone(note,duration=.18,volume=.08){if(!ctx||ctx.state!=='running'||!enabled||document.hidden)return;const o=ctx.createOscillator(),g=ctx.createGain(),now=ctx.currentTime;o.type='sine';o.frequency.value=440*2**((note-69)/12);g.gain.setValueAtTime(0,now);g.gain.linearRampToValueAtTime(volume,now+.015);g.gain.exponentialRampToValueAtTime(.0001,now+duration);o.connect(g).connect(ctx.destination);o.start(now);o.stop(now+duration+.02);}
+function unlock(){if(!enabled)return;try{ctx??=new(window.AudioContext||window.webkitAudioContext)();ctx.resume().catch(()=>{});if(!timer)timer=setInterval(()=>{tone(melody[step%melody.length],.55,.025);if(step%4===0)tone(36+(step%8===0?0:5),1,.018);step++;},420);}catch{}}
+function label(){for(const b of document.querySelectorAll('[data-game-audio]')){b.textContent=enabled?'音：ON':'音：OFF';b.setAttribute('aria-pressed',String(enabled));}}
+window.GameAudio={turn(){if(!enabled)return;unlock();tone(76,.16,.09);setTimeout(()=>tone(83,.28,.07),130);},get enabled(){return enabled;}};
+addEventListener('pointerdown',unlock);addEventListener('keydown',unlock);document.addEventListener('visibilitychange',()=>{if(document.hidden)ctx?.suspend();else if(enabled)ctx?.resume().catch(()=>{});});
+function setup(){const b=document.createElement('button');b.type='button';b.dataset.gameAudio='';b.onclick=()=>{enabled=!enabled;try{localStorage.setItem('puzzle-audio',enabled?'on':'off');}catch{}if(enabled)unlock();else ctx?.suspend();label();};const h=document.querySelector('header');h?.append(b);label();}if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',setup);else setup();
+})();

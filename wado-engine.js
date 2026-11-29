@@ -1,0 +1,10 @@
+(function(root){'use strict';
+function shuffle(items,random=Math.random){const a=[...items];for(let i=a.length-1;i>0;i--){const j=Math.floor(random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
+function selectQuestions(bank,random=Math.random){const used=new Set(),chosen=[];for(const[difficulty,count]of[['easy',9],['medium',8],['hard',8]]){let n=0;for(const q of shuffle(bank.filter(q=>q.difficulty===difficulty),random)){if(used.has(q.answer))continue;used.add(q.answer);chosen.push(q);if(++n===count)break;}if(n<count)throw Error('問題集の種類が不足しています。');}return shuffle(chosen,random);}
+class Game{constructor(bank,{random=Math.random,now=Date.now,seconds=15}={}){this.bank=bank;this.random=random;this.clock=now;this.seconds=seconds;this.phase='ready';this.questions=[];this.player=0;this.solved=[];this.deadline=null;this.result=null;}
+ start(){this.questions=selectQuestions(this.bank,this.random);this.player=0;this.solved=[];this.phase='playing';this.result=null;this.deadline=this.clock()+this.seconds*1000;}
+ remaining(now=this.clock()){return this.phase==='playing'?Math.max(0,this.deadline-now):0;}
+ tick(now=this.clock()){if(this.phase==='playing'&&now>=this.deadline){this.phase='finished';this.result={winner:1-this.player,loser:this.player,reason:'timeout'};return true;}return false;}
+ answer(text,now=this.clock()){if(this.tick(now)||this.phase!=='playing')return{ok:false,finished:this.phase==='finished'};const value=String(text).normalize('NFC').trim();if([...value].length!==1)return{ok:false,message:'漢字を一文字入力してください。'};const index=this.questions.findIndex((q,i)=>q.answer===value&&!this.solved.some(s=>s.index===i));if(index<0)return{ok:false,message:'当てはまる未回答の問題がありません。'};this.solved.push({index,player:this.player,answer:value});if(this.solved.length===25){this.phase='finished';this.result={winner:null,reason:'draw'};}else{this.player=1-this.player;this.deadline=now+this.seconds*1000;}return{ok:true,index,finished:this.phase==='finished'};}}
+const api={Game,selectQuestions};if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.WadoEngine=api;
+})(typeof window!=='undefined'?window:globalThis);

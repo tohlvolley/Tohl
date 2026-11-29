@@ -140,4 +140,3 @@ The same citation in BibTex format:
   SUBTLEX-UK: A new and improved word frequency database for British English.
   The Quarterly Journal of Experimental Psychology, 67(6), 1176-1190.
   <http://www.tandfonline.com/doi/pdf/10.1080/17470218.2013.850521>
-

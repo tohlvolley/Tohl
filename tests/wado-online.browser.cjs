@@ -1,6 +1,7 @@
 const {chromium}=require('playwright'),assert=require('node:assert/strict'),bank=require('../assets/wado/questions.json').questions;
 const site='http://127.0.0.1:8018',server='http://127.0.0.1:8787';
 (async()=>{
+assert.equal((await(await fetch(server+'/health')).json()).questionCount,3000);
 const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||'/usr/bin/chromium',args:['--no-sandbox']}),a=await browser.newContext({viewport:{width:1280,height:900}}),b=await browser.newContext({viewport:{width:390,height:844}}),host=await a.newPage(),guest=await b.newPage(),errors=[],states=[[],[]];
 for(const [p,i]of[[host,0],[guest,1]]){p.on('pageerror',e=>errors.push(e.message));p.on('websocket',ws=>ws.on('framereceived',f=>{try{const d=JSON.parse(f.payload);if(d.type==='state')states[i].push(d);}catch{}}));}
 const wait=async(p,predicate)=>{for(let i=0;i<150;i++){const s=states[p].at(-1);if(s&&predicate(s))return s;await new Promise(r=>setTimeout(r,100));}throw Error('Server state timed out: '+JSON.stringify(states[p].at(-1)));};

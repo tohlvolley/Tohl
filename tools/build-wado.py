@@ -1,52 +1,107 @@
 #!/usr/bin/env python3
-"""Build dictionary-unique, all-Joyo four-compound puzzles from JMdict."""
-import argparse,json,random,hashlib,itertools
+"""Build 3,000 familiar, dictionary-unique, all-Joyo four-compound puzzles.
+Generation dependency: wordfreq==3.1.1 (not needed by the games).
+"""
+import argparse
+import hashlib
+import itertools
+import json
+import math
+import random
 from pathlib import Path
-p=argparse.ArgumentParser();p.add_argument('source');p.add_argument('--output',default='assets/wado/questions.json');a=p.parse_args();raw=Path(a.source).read_bytes();source=json.loads(raw);joyo={line.split('\t')[0] for line in Path('assets/kanji/joyo-2010.tsv').read_text().splitlines() if line and not line.startswith('#')};words=set();quality={};refs={}
+import wordfreq
+
+parser=argparse.ArgumentParser()
+parser.add_argument('source')
+parser.add_argument('--output',default='assets/wado/questions.json')
+args=parser.parse_args()
+raw=Path(args.source).read_bytes()
+source=json.loads(raw)
+joyo={line.split('\t')[0] for line in Path('assets/kanji/joyo-2010.tsv').read_text().splitlines() if line and not line.startswith('#')}
+frequencies=wordfreq.get_frequency_dict('ja',wordlist='large')
+def zipf(word):
+    value=frequencies.get(word,0)
+    return round(math.log10(value)+9,2) if value else 0
+
+words=set()
+common=set()
 for entry in source['words']:
- modern=any(not set(s.get('misc',[]))&{'arch','obs','rare','obsc','abbr'} and 'n-pr' not in s.get('partOfSpeech',[]) for s in entry['sense'])
- for k in entry['kanji']:
-  w=k['text']
-  if len(w)!=2 or not set(w)<=joyo:continue
-  words.add(w);refs.setdefault(w,[]).append(entry['id'])
-  if modern and not set(k['tags'])&{'ateji','ik','iK','oK','sK','rK','io'}:quality[w]=max(quality.get(w,0),2 if k['common'] else 1)
-left={c:set() for c in joyo};right={c:set() for c in joyo};incoming={c:[] for c in joyo};outgoing={c:[] for c in joyo}
-for w in words:left[w[0]].add(w[1]);right[w[1]].add(w[0])
-for w in quality:incoming[w[1]].append(w[0]);outgoing[w[0]].append(w[1])
-rng=random.Random(20261129);pools={k:[] for k in ['easy','medium','hard']};seen=set()
+    # A clue must have a common written form and at least one modern, general sense.
+    modern=any(not set(s.get('misc',[]))&{'arch','obs','rare','obsc','abbr'} and not s.get('field') and 'n-pr' not in s.get('partOfSpeech',[]) for s in entry['sense'])
+    for form in entry['kanji']:
+        word=form['text']
+        if len(word)!=2 or not set(word)<=joyo:
+            continue
+        words.add(word)  # Keep ALL dictionary words for uniqueness, including rarities.
+        if modern and form['common'] and not set(form['tags'])&{'ateji','ik','iK','oK','sK','rK','io'} and zipf(word)>=3.5:
+            common.add(word)
+
+left={c:set() for c in joyo}
+right={c:set() for c in joyo}
+incoming={c:[] for c in joyo}
+outgoing={c:[] for c in joyo}
+for word in sorted(words):
+    left[word[0]].add(word[1])
+    right[word[1]].add(word[0])
+for word in sorted(common):
+    incoming[word[1]].append(word[0])
+    outgoing[word[0]].append(word[1])
+
+rng=random.Random(20261130)
+pools={level:[] for level in ['easy','medium','hard']}
+seen=set()
 for answer in sorted(joyo):
- ins=sorted(incoming[answer]);outs=sorted(outgoing[answer]);
- if len(ins)<2 or len(outs)<2:continue
- # Favor ordinary clues, then retain a bounded set per answer for diversity.
- ins=sorted(ins,key=lambda c:(-quality[c+answer],c))[:35];outs=sorted(outs,key=lambda c:(-quality[answer+c],c))[:35];kept={k:0 for k in pools}
- for attempt in range(650):
-  top,l=rng.sample(ins,2);r,bottom=rng.sample(outs,2)
-  if len({top,l,r,bottom,answer})<5:continue
-  clue=(tuple(sorted((top,l))),tuple(sorted((r,bottom))))
-  if clue in seen:continue
-  candidates=left[top]&left[l]&right[r]&right[bottom]
-  if candidates!={answer}:continue
-  compounds=[top+answer,l+answer,answer+r,answer+bottom];common=sum(quality[w]==2 for w in compounds)
-  difficulty='easy' if common==4 else 'medium' if common==3 else 'hard'
-  if common<2 or kept[difficulty]>=7:continue
-  seen.add(clue);kept[difficulty]+=1;pools[difficulty].append({'answer':answer,'top':top,'left':l,'right':r,'bottom':bottom,'difficulty':difficulty,'words':compounds})
-print('candidate pools', {k:len(v) for k,v in pools.items()})
+    ins=sorted(incoming[answer],key=lambda c:(-zipf(c+answer),c))[:30]
+    outs=sorted(outgoing[answer],key=lambda c:(-zipf(answer+c),c))[:30]
+    if len(ins)<2 or len(outs)<2:
+        continue
+    before=list(itertools.combinations(ins,2))
+    after=list(itertools.combinations(outs,2))
+    rng.shuffle(before)
+    rng.shuffle(after)
+    kept={level:[] for level in pools}
+    for top,l in before:
+        for r,bottom in after:
+            if len({top,l,r,bottom,answer})<5:
+                continue
+            clue=(tuple(sorted((top,l))),tuple(sorted((r,bottom))))
+            if clue in seen or left[top]&left[l]&right[r]&right[bottom]!={answer}:
+                continue
+            compounds=[top+answer,l+answer,answer+r,answer+bottom]
+            scores=[zipf(word) for word in compounds]
+            minimum=min(scores)
+            level='easy' if minimum>=4.15 else 'medium' if minimum>=3.8 else 'hard'
+            seen.add(clue)
+            kept[level].append({'answer':answer,'top':top,'left':l,'right':r,'bottom':bottom,'difficulty':level,'words':compounds,'wordFrequencies':scores})
+    for level,questions in kept.items():
+        # Keep the most familiar combinations for each central character.
+        questions.sort(key=lambda q:sum(q['wordFrequencies']),reverse=True)
+        pools[level].extend(questions[:40])
+
+print('candidate pools',{level:len(qs) for level,qs in pools.items()},flush=True)
 chosen=[]
-for difficulty,count in [('easy',334),('medium',333),('hard',333)]:
- # Round robin centers so the database does not consist of hundreds of variants of one answer.
- groups={}
- for q in pools[difficulty]:groups.setdefault(q['answer'],[]).append(q)
- for group in groups.values():rng.shuffle(group)
- keys=list(groups);rng.shuffle(keys);selected=[]
- while len(selected)<count:
-  progressed=False
-  for key in keys:
-   if groups[key]:selected.append(groups[key].pop());progressed=True
-   if len(selected)==count:break
-  if not progressed:raise ValueError('not enough '+difficulty)
- chosen+=selected
-for i,q in enumerate(chosen):q['id']='wado-'+str(i+1).zfill(4)
-used=sorted({w for q in chosen for w in q['words']});out={'format':'wado-questions','version':1,'dictionary':'JMdict / EDRDG','dictionaryDate':source['dictDate'],'source':'https://github.com/scriptin/jmdict-simplified/releases/tag/3.6.2%2B20261102210542','sourceSha256':hashlib.sha256(raw).hexdigest(),'license':'https://www.edrdg.org/edrdg/licence.html','joyoCount':len(joyo),'uniquenessWordCount':len(words),'questionCount':len(chosen),'questions':chosen}
-Path(a.output).write_text(json.dumps(out,ensure_ascii=False,separators=(',',':'))+'\n')
-Path('assets/wado/two-kanji-words.json').write_text(json.dumps({'dictionary':out['dictionary'],'dictionaryDate':out['dictionaryDate'],'words':sorted(words)},ensure_ascii=False,separators=(',',':'))+'\n')
-print('wrote',len(chosen),'questions;',len({q['answer'] for q in chosen}),'distinct answers;',len(used),'clue words')
+for level in pools:
+    groups={}
+    for question in pools[level]:
+        groups.setdefault(question['answer'],[]).append(question)
+    # Round robin central characters before taking additional variants of any one.
+    keys=list(groups)
+    rng.shuffle(keys)
+    selected=[]
+    while len(selected)<1000:
+        progressed=False
+        for key in keys:
+            if groups[key]:
+                selected.append(groups[key].pop(0))
+                progressed=True
+            if len(selected)==1000:
+                break
+        if not progressed:
+            raise ValueError('Not enough familiar questions for '+level)
+    chosen.extend(selected)
+for i,question in enumerate(chosen):
+    question['id']='wado-'+str(i+1).zfill(4)
+output={'format':'wado-questions','version':2,'dictionary':'JMdict / EDRDG','dictionaryDate':source['dictDate'],'source':'https://github.com/scriptin/jmdict-simplified/releases/tag/3.6.2%2B20261102210542','sourceSha256':hashlib.sha256(raw).hexdigest(),'license':'https://www.edrdg.org/edrdg/licence.html','frequencySource':'wordfreq 3.1.1 / Japanese large wordlist','frequencyLicense':'https://creativecommons.org/licenses/by-sa/4.0/','frequencyMinZipf':3.5,'joyoCount':len(joyo),'uniquenessWordCount':len(words),'questionCount':len(chosen),'questions':chosen}
+Path(args.output).write_text(json.dumps(output,ensure_ascii=False,separators=(',',':'))+'\n')
+Path('assets/wado/two-kanji-words.json').write_text(json.dumps({'dictionary':output['dictionary'],'dictionaryDate':output['dictionaryDate'],'words':sorted(words)},ensure_ascii=False,separators=(',',':'))+'\n')
+print('wrote',len(chosen),'questions;',len({q['answer'] for q in chosen}),'different answers')

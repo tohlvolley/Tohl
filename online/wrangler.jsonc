@@ -1,0 +1,10 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "wado-friends",
+  "main": "src/worker.mjs",
+  "compatibility_date": "2025-09-01",
+  "workers_dev": true,
+  "vars": { "ALLOWED_ORIGINS": "https://tohlvolley.github.io,http://127.0.0.1:8018,http://localhost:8018" },
+  "durable_objects": { "bindings": [{ "name": "ROOMS", "class_name": "WadoRoom" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["WadoRoom"] }]
+}

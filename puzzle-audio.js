@@ -19,14 +19,14 @@ function battleStep(at){const beat=step%16,bar=Math.floor(step/16),chord=chords[
  if(beat===0)for(const note of chord.slice(2))tone(note,.65,.007,at,'sine',0,battleGain);
  step++;
 }
-// A restrained minor/add9 loop for menus, preparation and results (94 BPM).
-const lobbyChords=[[45,52,59,60,64],[41,48,52,57,60],[38,45,52,53,57],[40,47,50,56,59]];
+// A warm major/add9 loop for menus, preparation and results (100 BPM).
+const lobbyChords=[[48,55,59,62,64],[43,50,57,59,62],[45,52,55,60,64],[41,48,55,57,64]];
 function lobbyStep(at){const beat=step%8,chord=lobbyChords[Math.floor(step/8)%4];
  if(beat%4===0){tone(chord[0],1.05,.025,at,'triangle',450,lobbyGain);for(const note of chord.slice(2))tone(note,1.15,.007,at,'sine',0,lobbyGain);}
- tone(chord[1+[0,2,1,3,0,1,2,1][beat]]+12,.32,.017,at,'triangle',1900,lobbyGain);
+ tone(chord[1+[0,2,1,3,0,1,2,1][beat]]+12,.28,.017,at,'triangle',2400,lobbyGain);
  step++;
 }
-function scheduleMusic(){if(!ctx||ctx.state!=='running'||!enabled||document.hidden)return;const now=ctx.currentTime;if(nextTick<now)nextTick=now+.03;while(nextTick<now+.12){if(musicMode==='battle')battleStep(nextTick);else lobbyStep(nextTick);nextTick+=musicMode==='battle'?60/144/4:60/94/2;}}
+function scheduleMusic(){if(!ctx||ctx.state!=='running'||!enabled||document.hidden)return;const now=ctx.currentTime;if(nextTick<now)nextTick=now+.03;while(nextTick<now+.12){if(musicMode==='battle')battleStep(nextTick);else lobbyStep(nextTick);nextTick+=musicMode==='battle'?60/144/4:60/100/2;}}
 function setMusic(mode){if(!battle||!['battle','lobby'].includes(mode)||mode===musicMode)return;musicMode=mode;step=0;if(!ctx)return;nextTick=ctx.currentTime+.025;for(const [bus,target]of[[battleGain,mode==='battle'?1:0],[lobbyGain,mode==='lobby'?1:0]]){bus.gain.cancelScheduledValues(ctx.currentTime);bus.gain.setTargetAtTime(target,ctx.currentTime,.12);}}
 function unlock(){if(!enabled)return;try{if(!ctx){ctx=new(window.AudioContext||window.webkitAudioContext)();battleGain=ctx.createGain();lobbyGain=ctx.createGain();effectsGain=ctx.createGain();battleGain.gain.value=musicMode==='battle'?1:0;lobbyGain.gain.value=musicMode==='lobby'?1:0;for(const bus of[battleGain,lobbyGain,effectsGain])bus.connect(ctx.destination);}ctx.resume().catch(()=>{});if(!timer)timer=battle?setInterval(scheduleMusic,25):setInterval(()=>{tone(melody[step%melody.length],.55,.025);if(step%4===0)tone(36+(step%8===0?0:5),1,.018);step++;},420);}catch{}}
 function label(){for(const b of document.querySelectorAll('[data-game-audio]')){b.textContent=enabled?'音：ON':'音：OFF';b.setAttribute('aria-pressed',String(enabled));}}

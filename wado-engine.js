@@ -1,8 +1,8 @@
 (function(root){'use strict';
-function shuffle(items,random=Math.random){const a=[...items];for(let i=a.length-1;i>0;i--){const j=Math.floor(random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
+const selection=typeof module!=='undefined'&&module.exports?require('./wado-selection.js'):root.WadoSelection;
 const DEFAULT_SETTINGS={seconds:15,count:25,prepareSeconds:3};
 function settings(raw={}){const value={...DEFAULT_SETTINGS,...raw};for(const[key,min,max]of[['seconds',1,120],['count',1,36],['prepareSeconds',0,60]])if(!Number.isInteger(value[key])||value[key]<min||value[key]>max)throw RangeError('対戦設定を確認してください。');return{seconds:value.seconds,count:value.count,prepareSeconds:value.prepareSeconds};}
-function selectQuestions(bank,random=Math.random,total=25){const used=new Set(),chosen=[];for(const[difficulty,count]of[['easy',Math.ceil(total/3)],['medium',Math.floor((total+1)/3)],['hard',Math.floor(total/3)]]){if(!count)continue;let n=0;for(const q of shuffle(bank.filter(q=>q.difficulty===difficulty),random)){if(used.has(q.answer))continue;used.add(q.answer);chosen.push(q);if(++n===count)break;}if(n<count)throw Error('問題集の種類が不足しています。');}return shuffle(chosen,random);}
+function selectQuestions(bank,random=Math.random,total=25){return selection.select(bank,random,total);}
 class Game{constructor(bank,{random=Math.random,now=Date.now,seconds=15,count=25,prepareSeconds=0}={}){this.bank=bank;this.random=random;this.clock=now;Object.assign(this,settings({seconds,count,prepareSeconds}));this.phase='ready';this.questions=[];this.player=0;this.solved=[];this.deadline=null;this.result=null;}
  start(){this.questions=selectQuestions(this.bank,this.random,this.count);this.player=0;this.solved=[];this.phase=this.prepareSeconds?'preparing':'playing';this.result=null;this.prepareDeadline=this.clock()+this.prepareSeconds*1000;this.deadline=this.prepareDeadline+this.seconds*1000;}
  remaining(now=this.clock()){return this.phase==='playing'?Math.max(0,this.deadline-now):0;}

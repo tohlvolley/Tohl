@@ -1,0 +1,24 @@
+{
+  "targetLUFS": -26,
+  "method": "EBU R128 / FFmpeg loudnorm, actual Web Audio instruments rendered offline at 44100 Hz, stereo",
+  "tracks": {
+    "lobby": {
+      "gain": 0.32434,
+      "integratedLUFS": -26,
+      "truePeakDBTP": -11.86,
+      "measurementSeconds": 60.95238095238095
+    },
+    "battle": {
+      "gain": 2.89068,
+      "integratedLUFS": -26,
+      "truePeakDBTP": -9.64,
+      "measurementSeconds": 26.666666666666668
+    },
+    "result": {
+      "gain": 6.80769,
+      "integratedLUFS": -26,
+      "truePeakDBTP": -11.12,
+      "measurementSeconds": 19.2
+    }
+  }
+}

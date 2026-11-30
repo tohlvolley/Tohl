@@ -17,3 +17,18 @@ python tools/build-wado-lobby-music.py
 ```
 
 MP3への変換にはffmpegが必要です。ゲーム実行時にはインストール不要です。
+
+
+## ゲーム内のBGM音量
+
+待機・対戦・終了後の3曲を実際のWeb Audio音源から書き出し、FFmpegのEBU R128測定で **-26 LUFS** に揃えています。補正値は `puzzle-audio.js` の `MUSIC_LEVELS`、測定結果は `loudness-calibration.json` に記録しています。補正後のトゥルーピークは各曲とも -9 dBTP未満です。
+
+効果音で音楽を一時停止・減衰させず、固定ゲインによる補正のみを使用します。曲を変更した場合は再測定してください。音源ファイル単体の音量ではなく、ゲーム内で出力される音量を揃えています。
+
+再測定（リポジトリ直下を8018番で配信し、Playwright・Chromium・FFmpegを使用）:
+
+```sh
+node tools/measure-wado-music.cjs
+# 補正前の音源を測る場合:
+node tools/measure-wado-music.cjs --raw
+```

@@ -10,3 +10,9 @@
 .death-art{background:radial-gradient(ellipse at 50% 10%,#72532f,#241d21 65%,#101217);color:#d3b674}.death-card{position:absolute;left:28%;top:43px;display:flex;flex-direction:column;align-items:center;justify-content:center;width:83px;height:120px;border:4px double #b99c65;border-radius:5px;background:#f2e9d7;color:#24242a;font:36px Georgia,serif;transform:rotate(-14deg);box-shadow:5px 8px 15px #0008}.death-card span{font-size:29px}.death-die{position:absolute;left:51%;top:73px;font:100px Georgia,serif;color:#eee5d0;transform:rotate(12deg);text-shadow:4px 7px 5px #0008}.death-art>i{position:absolute;right:20px;bottom:0;font:100px Georgia,serif;opacity:.15}
 
 .wado-art{display:grid;place-items:center;background:linear-gradient(140deg,#e8e3ce,#a9b99d);color:#345c49}.wado-art>span{font:42px "Yu Mincho",serif;letter-spacing:.25em;text-align:center;line-height:1.4}
+
+.proof-art{background:#174644}
+.proof-art>div{background:#fff6df;color:#232f39;padding:24px 34px 24px 12px;transform:rotate(-6deg);font:bold clamp(30px,6vw,52px) serif;box-shadow:6px 8px #0d2d30}
+.proof-art em{position:relative;font-style:normal}
+.proof-art em:before{content:"";position:absolute;inset:0 -4px;border:3px solid #cb3024;border-radius:50%;transform:rotate(20deg)}
+.proof-art em:after{content:"鳥";position:absolute;top:-20px;right:-26px;color:#cb3024;font-size:26px;transform:rotate(15deg)}

@@ -50,9 +50,11 @@ const panelNet = (() => {
 
   function sync() {
     if (!connected() || seat !== undefined || !teams || $('game').hidden) return;
-    if (phase === 'open' && previous !== 'open') epoch++;
+    if (['board','open'].includes(phase) && previous !== phase) epoch++;
     previous = phase;
+    if (socket.bufferedAmount > 150000 && phase === 'open' && step > 0 && step < 10 && continuous()) return;
     send({type:'state',epoch,phase,teams,image:snapshot(),
+      chooser, board:phase === 'board' ? boardData() : null,
       info:$('round').textContent + '　' + (phase === 'end' ? $('champion').textContent : $('status').textContent)});
   }
 
@@ -61,11 +63,20 @@ const panelNet = (() => {
     if (data.type !== 'state') return;
     epoch = data.epoch;
     const team = data.teams[seat];
+    $('guestBoard').hidden = !data.board;
+    $('push').hidden = !!data.board || data.phase === 'end' || data.phase === 'result';
+    $('scores').hidden = !!data.board;
+    $('waiting').hidden = !!data.board || !!data.image || data.phase === 'end';
+    $('waiting').textContent = data.phase === 'ready' ? 'まもなく出題です' :
+      data.phase === 'result' ? '解答終了' : '司会者の読み上げをお聞きください';
+    if (data.board) drawBoard($('guestBoard'),data.board,
+      seat === data.chooser ? index => send({type:'pick',epoch,index}) : null);
     $('seat').textContent = team?.name || '待機中';
     $('info').textContent = data.info;
     $('screen').hidden = !data.image;
     if (data.image) $('screen').src = data.image;
-    $('scores').textContent = data.teams.map(t => t.name + ' ' + t.points + '点').join(' ／ ');
+    else $('screen').removeAttribute('src');
+    $('scores').textContent = data.teams.map(t => t.name + ' ' + t.points + '匙').join(' ／ ');
     $('push').disabled = !team || team.out || data.phase !== 'open';
     $('push').textContent = team?.out && data.phase === 'open' ? 'この問題はお休み' : '早押し！';
   }
@@ -92,6 +103,7 @@ const panelNet = (() => {
   function close() {
     socket?.close();
     socket = undefined;
+    if (!$('links')) return;
     $('links').replaceChildren();
     $('network').textContent = '';
     $('count').disabled = $('create').disabled = false;
@@ -117,6 +129,7 @@ const panelNet = (() => {
       }
       if (data.online) online = data.online;
       $('network').textContent = 'オンライン参加中　' + (online.map(n => (n+1)+'組').join('・') || '参加待ち');
+      if (data.pick !== undefined && data.epoch === epoch) choose(data.pick);
       if (data.buzz !== undefined && data.epoch === epoch) buzz(data.buzz,true);
     };
     ws.onclose = () => {
@@ -132,7 +145,10 @@ const panelNet = (() => {
     $('photo').onload = sync;
     const params = new URLSearchParams(location.hash.slice(1));
     if (params.has('key')) {
-      $('setup').hidden = true;
+      $('setup').remove();
+      $('game').remove();
+      document.querySelector('header a').remove();
+      $('push').hidden = true;
       $('guest').hidden = false;
       $('retry').onclick = () => location.reload();
       $('push').onclick = () => {
@@ -143,6 +159,7 @@ const panelNet = (() => {
       catch { $('network').textContent = '招待リンクを確認してください。'; }
       return;
     }
+    $('setup').hidden = false;
     $('create').onclick = async () => {
       $('count').disabled = $('create').disabled = true;
       try {

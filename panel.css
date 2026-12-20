@@ -45,3 +45,20 @@ summary{cursor:pointer;color:#83efdf;font-weight:bold}
 #push{width:min(80%,390px);font-size:28px;border-radius:50px;box-shadow:0 6px #c27626}
 #network{color:#80eddc;overflow-wrap:anywhere}
 #guest{overflow-wrap:anywhere}
+.genre{flex-basis:100%;min-width:0;color:#7df8e5;font-weight:bold}
+.board>div{display:grid;grid-template-columns:minmax(110px,1.6fr) repeat(5,1fr);gap:6px;margin:8px 0;align-items:center}
+.board b,.line b{overflow-wrap:anywhere}
+.board button{font-size:clamp(16px,3vw,32px);background:linear-gradient(#2354a8,#122d68);color:#ffe08c;padding:clamp(12px,3vh,30px) 0;border:1px solid #6f9be6}
+.board .used{background:#111d31;color:#97a4bb;border-color:#334567}
+@media(max-width:560px){.board>div{grid-template-columns:repeat(5,1fr)}.board b{grid-column:1/-1;text-align:left}.board button{padding:14px 0}}
+#setup .upload{margin-top:12px;padding:14px}
+#list{max-height:52vh}
+.item input[type=file]{max-width:230px}
+.item input[type=number]{width:86px}
+.item .genre{flex:1 0 62%;background:#0a1c33;border-color:#47c8bd}
+.item:has(.genre){border-top:2px solid #47c8bd;padding-top:16px}
+#cue,#waiting{display:grid;place-items:center;background:radial-gradient(ellipse,#183766,#071328);color:#ffe08c}
+#cue{position:absolute;inset:0;font-size:clamp(24px,4vw,45px)}
+#waiting{min-height:25vh;padding:16px;font-size:20px;border-radius:14px}
+#guestBoard:not([hidden]),#waiting:not([hidden]){animation:arrive .22s ease-out}
+@keyframes arrive{from{opacity:.3;transform:translateY(8px)}}

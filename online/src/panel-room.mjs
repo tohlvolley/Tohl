@@ -52,6 +52,11 @@ export class PanelRoom {
           if (this.locked === msg.epoch && msg.phase === 'open') return;
           this.state = msg;
           for (const [peer,n] of this.clients) if (n >= 0 && n !== null) this.send(peer,msg);
+        } else if (msg.type === 'pick' && this.state?.phase === 'board' &&
+                   seat === this.state.chooser && msg.epoch === this.state.epoch &&
+                   Number.isInteger(msg.index) && msg.index >= 0 &&
+                   this.state.board?.[Math.floor(msg.index / 5)]?.used[msg.index % 5] === false) {
+          this.send(this.host, {pick:msg.index,epoch:msg.epoch});
         } else if (msg.type === 'buzz' && this.state?.phase === 'open' &&
                    msg.epoch === this.state.epoch && this.locked !== msg.epoch) {
           const i = seat === -1 ? msg.seat : seat;

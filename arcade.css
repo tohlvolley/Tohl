@@ -19,3 +19,5 @@
 .reverse-art{background:repeating-radial-gradient(circle at 50% 140%,#133849 0 9px,#1c4956 10px 11px)}
 .reverse-art span{font:bold 70px serif;transform:rotate(-7deg);color:#ffe2a3;text-shadow:3px 4px #050e20}
 .reverse-art b{position:absolute;margin:100px 0 0 140px;background:#ba3326;color:white;padding:5px;transform:rotate(9deg);border:2px solid}
+.panel-art{background:linear-gradient(90deg,#09162b 4px,transparent 4px),linear-gradient(#09162b 4px,transparent 4px),linear-gradient(130deg,#0959ae,#29bcb4);background-size:58px 58px,58px 58px,cover;background-position:center}
+.panel-art b{background:#ffdb69;color:#131e39;font:bold 68px sans-serif;transform:rotate(9deg);box-shadow:4px 6px #122246}

@@ -4,19 +4,20 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>赤ペン校正室</title>
-<link rel="stylesheet" href="proof.css">
-<script defer src="proof.js"></script>
+<link rel="stylesheet" href="proof.css?v=2">
+<script defer src="proof.js?v=2"></script>
 </head>
 <body>
 <main>
-<header><a href="index.html">← ゲーム選択</a><span id="score"></span></header>
+<header><a href="index.html">← ゲーム選択</a><button id="sound" aria-pressed="true">♪ 音 ON</button></header>
 <article>
 <h1><span>赤ペン</span>校正室</h1>
+<div class="stats"><span id="score"></span><span id="combo"></span></div>
 <div id="progress"></div>
 <section id="quiz">
 <h2 id="number"></h2>
 <p id="reading"></p>
-<div id="word"></div>
+<div class="stage"><div id="word"></div><div id="burst" aria-hidden="true"></div></div>
 <p id="hint">誤字を一文字選んでください。<br>正しければ「そのまま」を押します。</p>
 <form hidden>
 <label for="edit">正しい一文字を入力</label>
@@ -26,7 +27,7 @@
 <button id="keep">そのまま</button>
 </section>
 <section hidden id="summary">
-<h2>校正完了</h2>
+<h2 id="rank"></h2>
 <strong id="total"></strong>
 <div id="review"></div>
 </section>

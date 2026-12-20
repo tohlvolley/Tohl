@@ -102,11 +102,50 @@ else play();
 function play() {
   const $ = selector => document.querySelector(selector);
   const form = $('form'), edit = $('#edit'), next = $('#next'), keep = $('#keep');
-  let round, results, selected;
+  let round, results, selected, streak, audio;
+  const sound = $('#sound');
+  sound.onclick = () => {
+    const on = sound.getAttribute('aria-pressed') !== 'true';
+    sound.setAttribute('aria-pressed', String(on));
+    sound.textContent = on ? '♪ 音 ON' : '♪ 音 OFF';
+    if (!on) { audio?.close(); audio = undefined; }
+    else chime([523, 784]);
+  };
+
+  // Short synthesized cues, scheduled on the audio clock after a user gesture.
+  function chime(notes, spacing = 0.09, delay = 0) {
+    if (!window.AudioContext || sound.getAttribute('aria-pressed') !== 'true') return;
+    audio ??= new AudioContext();
+    if (audio.state === 'suspended') audio.resume();
+    notes.forEach((hz, i) => {
+      const tone = audio.createOscillator(), gain = audio.createGain();
+      const t = audio.currentTime + i * spacing + delay;
+      tone.type = 'triangle';
+      tone.frequency.value = hz;
+      gain.gain.setValueAtTime(0, t);
+      gain.gain.linearRampToValueAtTime(0.13, t + 0.01);
+      gain.gain.exponentialRampToValueAtTime(0.001, t + 0.32);
+      tone.connect(gain).connect(audio.destination);
+      tone.start(t);
+      tone.stop(t + 0.33);
+    });
+  }
+
+  function confetti() {
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    $('#burst').replaceChildren(...Array.from({length: 36}, (_, i) => {
+      const piece = document.createElement('i');
+      piece.style.setProperty('--x', (Math.random() - 0.5) * 95 + 'cqw');
+      piece.style.setProperty('--y', -60 - Math.random() * 160 + 'px');
+      piece.style.animationDelay = i * 4 + 'ms';
+      return piece;
+    }));
+  }
 
   function start() {
     round = makeRound();
     results = [];
+    streak = 0;
     $('#summary').hidden = true;
     $('#quiz').hidden = false;
     question();
@@ -114,6 +153,7 @@ function play() {
 
   function progress() {
     $('#score').textContent = '正解 ' + results.filter(r => r.ok).length + ' / ' + round.length;
+    $('#combo').textContent = streak ? streak + ' 連続正解！' : '連続正解 0';
     $('#progress').replaceChildren(...round.map((_, i) => {
       const mark = document.createElement('span');
       mark.textContent = results[i] ? (results[i].ok ? '○' : '×') : i + 1;
@@ -123,9 +163,12 @@ function play() {
   }
 
   function question() {
+    $('#quiz').className = results.length === round.length - 1 ? 'final' : '';
+    $('#burst').replaceChildren();
     progress();
     const {shown, reading} = round[results.length];
     $('#number').textContent = '第 ' + (results.length + 1) + ' 問';
+    if ($('#quiz').classList.contains('final')) $('#number').textContent = '最終問題';
     $('#reading').textContent = reading;
     $('#feedback').textContent = '';
     next.hidden = true;
@@ -133,8 +176,10 @@ function play() {
     $('#word').replaceChildren(...Array.from(shown, (char, i) => {
       const tile = document.createElement('button');
       tile.textContent = char;
+      tile.style.animationDelay = i * 70 + 'ms';
       tile.setAttribute('aria-pressed', 'false');
       tile.onclick = () => {
+        chime([440 + i * 90]);
         selected = i;
         for (const b of $('#word').children) b.setAttribute('aria-pressed', b === tile);
         $('#hint').hidden = true;
@@ -149,16 +194,28 @@ function play() {
   function grade(entry) {
     const {answer, shown} = round[results.length];
     const ok = entry === answer;
+    streak = ok ? streak + 1 : 0;
+    $('#quiz').classList.add(ok ? 'win' : 'miss');
+    chime([220, 220, 294], 0.08);
+    chime(ok ? (streak >= 3 ? [523,659,784,1047,1319] : [523,784,1047]) : [196,147,98], 0.09, 0.32);
+    if (ok) confetti();
     results.push({ok, entry});
     progress();
     form.hidden = keep.hidden = $('#hint').hidden = true;
     Array.from($('#word').children).forEach((tile, i) => {
       tile.disabled = true;
       tile.setAttribute('aria-pressed', 'false');
-      if (answer[i] !== shown[i]) tile.className = 'wrong';
+      if (answer[i] !== shown[i]) {
+        tile.className = 'corrected';
+        tile.style.animationDelay = '';
+        tile.textContent = answer[i];
+      }
     });
-    $('#feedback').textContent = (ok ? '○ 正解！' : '× 残念！') +
-      (answer === shown ? 'そのままで正解です。' : '正しい表記は「' + answer + '」です。');
+    const change = Array.from(shown).findIndex((c, i) => c !== answer[i]);
+    const verdict = document.createElement('b');
+    verdict.textContent = ok ? '○ 正解！' : '× 残念！';
+    $('#feedback').replaceChildren(verdict, change < 0 ? '「そのまま」が正解' :
+      shown[change] + ' → ' + answer[change] + '　正解は「' + answer + '」');
     next.textContent = results.length === round.length ? '結果を見る' : '次の問題へ →';
     next.hidden = false;
     next.focus();
@@ -178,12 +235,18 @@ function play() {
     grade(chars.join(''));
   };
   next.onclick = () => {
+    chime(results.length === round.length && $('#summary').hidden ?
+      [392,523,659,784,659,784,1047] : results.length === round.length - 1 ?
+      [262,330,392,523,659] : [392,523]);
     if (!$('#summary').hidden) return start();
     if (results.length < round.length) return question();
     $('#quiz').hidden = true;
     $('#feedback').textContent = '';
     $('#summary').hidden = false;
-    $('#total').textContent = results.filter(r => r.ok).length + ' / ' + round.length;
+    const score = results.filter(r => r.ok).length;
+    $('#rank').textContent = score === round.length ? '全問正解！ 校正の達人' :
+      score >= 8 ? 'お見事！ 校正名人' : '校正完了';
+    $('#total').textContent = score + ' / ' + round.length;
     $('#review').replaceChildren(...results.map(({ok, entry}, i) => {
       const line = document.createElement('p');
       line.textContent = ok ? '○　' + entry : '×　' + entry + ' → ' + round[i].answer;

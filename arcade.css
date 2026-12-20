@@ -16,3 +16,6 @@
 .proof-art em{position:relative;font-style:normal}
 .proof-art em:before{content:"";position:absolute;inset:0 -4px;border:3px solid #cb3024;border-radius:50%;transform:rotate(20deg)}
 .proof-art em:after{content:"鳥";position:absolute;top:-20px;right:-26px;color:#cb3024;font-size:26px;transform:rotate(15deg)}
+.reverse-art{background:repeating-radial-gradient(circle at 50% 140%,#133849 0 9px,#1c4956 10px 11px)}
+.reverse-art span{font:bold 70px serif;transform:rotate(-7deg);color:#ffe2a3;text-shadow:3px 4px #050e20}
+.reverse-art b{position:absolute;margin:100px 0 0 140px;background:#ba3326;color:white;padding:5px;transform:rotate(9deg);border:2px solid}

@@ -1,0 +1,23 @@
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(ellipse at top,#195365,transparent 70%),#071826;color:#fff6da;font:16px system-ui,sans-serif;min-height:100svh}
+main{text-align:center;width:min(94%,800px);margin:auto;padding:4vh 0}
+header{display:flex;justify-content:space-between;font-weight:bold}
+a{color:inherit}
+h1{font:bold clamp(40px,8vw,72px) serif;letter-spacing:.13em;margin:4vh 0 0;color:#ffe2a3;text-shadow:0 4px #071826;transform:rotate(-3deg)}
+#round{letter-spacing:.12em}
+#board{display:grid;grid-template-columns:repeat(4,1fr);gap:1.4%;padding:12px 0}
+svg{width:100%;background:linear-gradient(#ad644733,#ad644733) center/1px 100% no-repeat,linear-gradient(#ad644733,#ad644733) center/100% 1px no-repeat,#fff6dd;border:3px double #c3a876;box-shadow:0 5px #957043,0 12px 16px #0005;stroke:#101e2b;stroke-width:4;stroke-linecap:round;stroke-linejoin:round;fill:none}
+.track{background:#030d17;margin:15px 0;border-radius:6px;overflow:hidden}
+#meter{height:8px;background:linear-gradient(90deg,#ff543b,#ffc251,#75ffdb);transform-origin:left}
+#status{min-height:74px;white-space:pre-line;font-size:clamp(18px,4vw,24px);font-weight:bold;line-height:1.5;color:#ffe3a5;font-variant-numeric:tabular-nums}
+button,input{font:inherit;border-radius:10px;padding:13px;border:0}
+button{cursor:pointer;font-weight:bold;background:#ffdc88;color:#281d10}
+#action{border-radius:50px;background:linear-gradient(#ff6651,#bf2115);border:3px solid #ffa97f;color:white;box-shadow:0 7px #751918,0 11px 0 3px #d49c55,0 15px 28px #0009;width:min(78%,300px);font-size:23px;touch-action:manipulation}
+#action:active{translate:0 5px}
+#action.live{animation:glow .7s infinite alternate}
+@keyframes glow{to{border-color:#fff6c8;filter:brightness(1.23)}}
+@media(prefers-reduced-motion:reduce){#action.live{animation:none}}
+input{width:min(70%,330px);margin:10px 6px 0 0}
+#pass{background:none;color:white;text-decoration:underline}
+#help{line-height:1.9;margin:36px auto;font-size:clamp(13px,3vw,16px)}
+footer{font-size:12px;color:#a7bec7;margin-top:40px}

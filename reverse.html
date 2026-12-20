@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>逆筆四字｜四字熟語早押し</title>
+<link rel="stylesheet" href="reverse.css">
+<script defer src="reverse.js?v=260"></script>
+</head>
+<body>
+<main>
+<header><a href="index.html">← ゲーム選択</a><span id="score">0 点</span></header>
+<h1>逆筆四字</h1>
+<p id="round">全260問　早押し十番勝負</p>
+<div id="board" aria-hidden="true"></div>
+<div class="track"><div id="meter"></div></div>
+<div id="status" role="status">筆画を準備中…</div>
+<button id="action" disabled>スタート</button>
+<form hidden>
+<label for="answer">漢字またはひらがなで解答</label>
+<div><input id="answer" required autocomplete="off" enterkeyhint="done"><button>決定</button></div>
+<button type="button" id="pass">降参する</button>
+</form>
+<p id="help">4文字が最後の画から同時に現れます。<br>わかったらボタンかスペースキーで止めよう！<br>早いほど高得点。解答は各問1回です。</p>
+<footer>筆画を逆順に再生 · <a href="https://kanjivg.tagaini.net/">KanjiVG</a> © Ulrich Apel &amp; contributors<br><a href="assets/kanji/KanjiVG-LICENSE.txt">CC BY-SA 3.0</a></footer>
+</main>
+</body>
+</html>
